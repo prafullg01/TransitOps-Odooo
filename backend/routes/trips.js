@@ -123,5 +123,42 @@ router.post('/:id/dispatch', authenticateToken, requireRole(['Fleet Manager', 'D
   }
 });
 
+// POST cancel trip
+router.post('/:id/cancel', authenticateToken, requireRole(['Fleet Manager', 'Driver']), async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const tripRes = await db.query('SELECT * FROM trips WHERE id = $1', [id]);
+    if (tripRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Trip not found' });
+    }
+
+    const trip = tripRes.rows[0];
+    if (trip.status === 'Cancelled' || trip.status === 'Completed') {
+      return res.status(400).json({ error: `Cannot cancel a trip that is already ${trip.status}` });
+    }
+
+    const oldStatus = trip.status;
+
+    // Update trip status to Cancelled
+    await db.query("UPDATE trips SET status = 'Cancelled' WHERE id = $1", [id]);
+
+    // If cancelled in Dispatched state -> vehicle and driver revert to Available
+    if (oldStatus === 'Dispatched') {
+      if (trip.vehicle_id) {
+        await db.query("UPDATE vehicles SET status = 'Available' WHERE id = $1", [trip.vehicle_id]);
+      }
+      if (trip.driver_id) {
+        await db.query("UPDATE drivers SET status = 'Available' WHERE id = $1", [trip.driver_id]);
+      }
+    }
+
+    res.json({ message: 'Trip cancelled successfully' });
+  } catch (err) {
+    console.error('Error cancelling trip:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 
 module.exports = router;
