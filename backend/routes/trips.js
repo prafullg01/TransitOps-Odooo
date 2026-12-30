@@ -73,5 +73,55 @@ router.post('/', authenticateToken, requireRole(['Fleet Manager', 'Driver']), as
   }
 });
 
+// POST dispatch existing trip
+router.post('/:id/dispatch', authenticateToken, requireRole(['Fleet Manager', 'Driver']), async (req, res) => {
+  const { id } = req.params;
+  const { vehicle_id, driver_id } = req.body;
+
+  try {
+    const tripRes = await db.query('SELECT * FROM trips WHERE id = $1', [id]);
+    if (tripRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Trip not found' });
+    }
+
+    const trip = tripRes.rows[0];
+    if (trip.status !== 'Draft') {
+      return res.status(400).json({ error: 'Only Draft trips can be dispatched' });
+    }
+
+    const vId = vehicle_id || trip.vehicle_id;
+    const dId = driver_id || trip.driver_id;
+
+    if (!vId || !dId) {
+      return res.status(400).json({ error: 'Both Vehicle and Driver are required for dispatch' });
+    }
+
+    // Validate availability
+    const veh = await db.query('SELECT status FROM vehicles WHERE id = $1', [vId]);
+    if (veh.rows.length === 0 || veh.rows[0].status !== 'Available') {
+      return res.status(400).json({ error: 'Vehicle is not available' });
+    }
+
+    const drv = await db.query('SELECT status, license_expiry FROM drivers WHERE id = $1', [dId]);
+    if (drv.rows.length === 0 || drv.rows[0].status !== 'Available') {
+      return res.status(400).json({ error: 'Driver is not available' });
+    }
+
+    if (new Date(drv.rows[0].license_expiry) < new Date()) {
+      return res.status(400).json({ error: 'Driver license has expired' });
+    }
+
+    // Update statuses
+    await db.query("UPDATE trips SET status = 'Dispatched', vehicle_id = $1, driver_id = $2 WHERE id = $3", [vId, dId, id]);
+    await db.query("UPDATE vehicles SET status = 'On Trip' WHERE id = $1", [vId]);
+    await db.query("UPDATE drivers SET status = 'On Trip' WHERE id = $1", [dId]);
+
+    res.json({ message: 'Trip successfully dispatched' });
+  } catch (err) {
+    console.error('Error dispatching trip:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 
 module.exports = router;
