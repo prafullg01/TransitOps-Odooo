@@ -93,6 +93,52 @@ router.get('/', authenticateToken, async (req, res) => {
       .filter(t => t.status === 'Completed' || t.status === 'Dispatched')
       .reduce((sum, t) => sum + parseFloat(t.revenue), 0);
 
+    // 5. Compute Alerts
+    // A. Predictive Maintenance Alerts (due soon: >90% of 10,000km, overdue: >100%)
+    const predictiveAlerts = [];
+    
+    // Find last closed service odometer per vehicle
+    const lastServiceOdoMap = {};
+    maintenanceLogs
+      .filter(log => log.status === 'Closed')
+      .forEach(log => {
+        if (!lastServiceOdoMap[log.vehicle_id] || log.odometer_at_service > lastServiceOdoMap[log.vehicle_id]) {
+          lastServiceOdoMap[log.vehicle_id] = log.odometer_at_service;
+        }
+      });
+
+    vehicles.forEach(vehicle => {
+      const lastServiceOdo = lastServiceOdoMap[vehicle.id] || 0;
+      const distSinceService = vehicle.odometer - lastServiceOdo;
+      const interval = 10000;
+
+      if (distSinceService >= interval) {
+        predictiveAlerts.push({
+          id: `pred-overdue-${vehicle.id}`,
+          type: 'Predictive Maintenance',
+          vehicle_id: vehicle.id,
+          vehicle_plate: vehicle.license_plate,
+          vehicle_name: `${vehicle.make} ${vehicle.model}`,
+          description: `Service OVERDUE: Vehicle ${vehicle.license_plate} has driven ${distSinceService.toLocaleString()} km since last service (limit: 10,000 km).`,
+          severity: 'Critical',
+          created_at: new Date(),
+          resolved: false
+        });
+      } else if (distSinceService >= interval * 0.9) {
+        predictiveAlerts.push({
+          id: `pred-soon-${vehicle.id}`,
+          type: 'Predictive Maintenance',
+          vehicle_id: vehicle.id,
+          vehicle_plate: vehicle.license_plate,
+          vehicle_name: `${vehicle.make} ${vehicle.model}`,
+          description: `Service DUE SOON: Vehicle ${vehicle.license_plate} has driven ${distSinceService.toLocaleString()} km since last service.`,
+          severity: 'Warning',
+          created_at: new Date(),
+          resolved: false
+        });
+      }
+    });
+
 
     res.json({
       kpis: {
@@ -118,7 +164,7 @@ router.get('/', authenticateToken, async (req, res) => {
           profit: revenueSum - operationalCost - tollsCost - miscCost
         }
       },
-      alerts: []
+      alerts: predictiveAlerts
     });
   } catch (err) {
     console.error('Error fetching dashboard stats:', err);
