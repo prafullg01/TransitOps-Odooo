@@ -307,7 +307,69 @@ const Vehicles = () => {
         </form>
       )}
 
-
+      {loading ? (
+        <div className="p-8 text-center text-slate-400">Loading vehicles...</div>
+      ) : (
+        <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-800 bg-slate-850/50">
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Vehicle</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">License Plate</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Home Depot</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Max Capacity</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Odometer</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Acquisition Cost</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Status</th>
+                {isManager && <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 text-right">Actions</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {vehicles.map((vehicle) => (
+                <tr key={vehicle.id} className="border-b border-slate-800 hover:bg-slate-850/30 transition-colors">
+                  <td className="p-4">
+                    <span className="font-bold text-white text-sm block">{vehicle.make} {vehicle.model}</span>
+                    <span className="text-[10px] text-slate-500 font-medium">Year: {vehicle.year}</span>
+                  </td>
+                  <td className="p-4 text-slate-300 font-medium text-sm">{vehicle.license_plate}</td>
+                  <td className="p-4 text-slate-300 text-sm">{vehicle.home_depot}</td>
+                  <td className="p-4 text-slate-300 text-sm">{parseFloat(vehicle.max_cargo_weight).toLocaleString()} kg</td>
+                  <td className="p-4 text-slate-300 text-sm">{parseInt(vehicle.odometer).toLocaleString()} km</td>
+                  <td className="p-4 text-slate-300 text-sm">₹{parseFloat(vehicle.acquisition_cost).toLocaleString()}</td>
+                  <td className="p-4">
+                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
+                      vehicle.status === 'Available' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
+                      vehicle.status === 'On Trip' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
+                      vehicle.status === 'In Shop' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :
+                      'bg-slate-500/10 text-slate-400 border-slate-500/20'
+                    }`}>
+                      {vehicle.status}
+                    </span>
+                  </td>
+                  {isManager && (
+                    <td className="p-4 text-right">
+                      <div className="flex gap-2 justify-end">
+                        <button
+                          onClick={() => handleEditClick(vehicle)}
+                          className="p-1.5 bg-slate-800 hover:bg-slate-700 text-blue-400 hover:text-white rounded-lg transition-colors border border-slate-700"
+                        >
+                          <Edit2 size={14} />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteClick(vehicle.id)}
+                          className="p-1.5 bg-slate-800 hover:bg-slate-750 text-red-400 hover:text-white rounded-lg transition-colors border border-slate-700"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 };
