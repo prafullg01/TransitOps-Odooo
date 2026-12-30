@@ -67,5 +67,54 @@ router.post('/', authenticateToken, requireRole(['Fleet Manager']), async (req, 
   }
 });
 
+// PUT update vehicle
+router.put('/:id', authenticateToken, requireRole(['Fleet Manager']), async (req, res) => {
+  const { id } = req.params;
+  const { make, model, year, license_plate, max_cargo_weight, odometer, status, home_depot, acquisition_cost } = req.body;
+
+  try {
+    const checkVehicle = await db.query('SELECT * FROM vehicles WHERE id = $1', [id]);
+    if (checkVehicle.rows.length === 0) {
+      return res.status(404).json({ error: 'Vehicle not found' });
+    }
+
+    const result = await db.query(
+      `UPDATE vehicles
+       SET make = COALESCE($1, make),
+           model = COALESCE($2, model),
+           year = COALESCE($3, year),
+           license_plate = COALESCE($4, license_plate),
+           max_cargo_weight = COALESCE($5, max_cargo_weight),
+           odometer = COALESCE($6, odometer),
+           status = COALESCE($7, status),
+           home_depot = COALESCE($8, home_depot),
+           acquisition_cost = COALESCE($9, acquisition_cost)
+       WHERE id = $10 RETURNING *`,
+      [make, model, year, license_plate, max_cargo_weight, odometer, status, home_depot, acquisition_cost, id]
+    );
+
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error('Error updating vehicle:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// DELETE vehicle
+router.delete('/:id', authenticateToken, requireRole(['Fleet Manager']), async (req, res) => {
+  const { id } = req.params;
+  try {
+    const checkVehicle = await db.query('SELECT * FROM vehicles WHERE id = $1', [id]);
+    if (checkVehicle.rows.length === 0) {
+      return res.status(404).json({ error: 'Vehicle not found' });
+    }
+
+    await db.query('DELETE FROM vehicles WHERE id = $1', [id]);
+    res.json({ message: 'Vehicle deleted successfully' });
+  } catch (err) {
+    console.error('Error deleting vehicle:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
 
 module.exports = router;
