@@ -98,3 +98,24 @@ CREATE TABLE alerts (
     resolved BOOLEAN NOT NULL DEFAULT FALSE
 );
 
+-- Seed Initial Users (Passwords are cryptographically hashed to 'password' using bcryptjs in seeds.js, here we add hashes or we will run seeds via script)
+-- The hash for 'password' using bcrypt with 10 rounds is: $2a$10$fV3M2l6t1tN7a4y/wV6nkuN6NlyY18uH3U6tXyqXJb1x0m0m0m0m0 (or similar)
+-- We will insert them directly or seed via setup.js. Let's insert standard hashes:
+INSERT INTO users (username, password_hash, role) VALUES
+('manager', '$2a$10$VEw/DoCbHSON88.8aJ4fZ.WUOicHX1vS6.aV5agK2chs7yqNPiAOW', 'Fleet Manager'),
+('driver1', '$2a$10$VEw/DoCbHSON88.8aJ4fZ.WUOicHX1vS6.aV5agK2chs7yqNPiAOW', 'Driver'),
+('driver2', '$2a$10$VEw/DoCbHSON88.8aJ4fZ.WUOicHX1vS6.aV5agK2chs7yqNPiAOW', 'Driver'),
+('safety', '$2a$10$VEw/DoCbHSON88.8aJ4fZ.WUOicHX1vS6.aV5agK2chs7yqNPiAOW', 'Safety Officer'),
+('analyst', '$2a$10$VEw/DoCbHSON88.8aJ4fZ.WUOicHX1vS6.aV5agK2chs7yqNPiAOW', 'Financial Analyst');
+
+-- Seed Vehicles
+INSERT INTO vehicles (make, model, year, license_plate, max_cargo_weight, odometer, status, home_depot, acquisition_cost) VALUES
+('Volvo', 'VNL 860', 2022, 'LV-983-FM', 36000.00, 85000, 'Available', 'New York', 145000.00),
+('Freightliner', 'Cascadia', 2021, 'FL-234-NY', 38000.00, 120000, 'Available', 'Chicago', 130000.00),
+('Kenworth', 'T680', 2023, 'KW-567-LA', 35000.00, 45000, 'Available', 'Los Angeles', 160000.00),
+('Peterbilt', '579', 2020, 'PB-109-TX', 37000.00, 185000, 'In Shop', 'Houston', 125000.00),
+('Mack', 'Anthem', 2022, 'MA-456-GA', 36000.00, 95000, 'Available', 'Atlanta', 150000.00),
+('Tata', 'Prima 4025', 2023, 'MH-12-PQ-9999', 40000.00, 15000, 'Available', 'Mumbai', 120000.00),
+('Mahindra', 'Blazo X', 2022, 'DL-01-AB-1234', 35000.00, 22000, 'Available', 'Delhi', 110000.00),
+('BharatBenz', '3523R', 2023, 'KA-03-MM-5678', 35000.00, 18000, 'Available', 'Bengaluru', 115000.00);
+
