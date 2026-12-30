@@ -228,7 +228,230 @@ const Reports = () => {
         </button>
       </div>
 
+      {loading ? (
+        <div className="p-8 text-center text-slate-400">Loading reports table...</div>
+      ) : (
+        <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+          
+          {/* Active Table: 1. Fuel Efficiency */}
+          {activeReport === 'fuel_eff' && (
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-slate-800 bg-slate-850/50">
+                  <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Vehicle</th>
+                  <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">License Plate</th>
+                  <th 
+                    className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 cursor-pointer hover:bg-slate-800"
+                    onClick={() => handleSort('total_distance')}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Total Distance</span>
+                      <ArrowUpDown size={12} />
+                    </div>
+                  </th>
+                  <th 
+                    className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 cursor-pointer hover:bg-slate-800"
+                    onClick={() => handleSort('total_fuel')}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Total Fuel</span>
+                      <ArrowUpDown size={12} />
+                    </div>
+                  </th>
+                  <th 
+                    className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 cursor-pointer hover:bg-slate-800"
+                    onClick={() => handleSort('efficiency')}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Fuel Efficiency</span>
+                      <ArrowUpDown size={12} />
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedData.map((row) => (
+                  <tr key={row.vehicle_id} className="border-b border-slate-800 hover:bg-slate-850/30 transition-colors">
+                    <td className="p-4 font-bold text-white text-sm">{row.make} {row.model}</td>
+                    <td className="p-4 text-slate-300 font-medium text-sm">{row.license_plate}</td>
+                    <td className="p-4 text-slate-300 text-sm">{parseFloat(row.fuel.total_distance).toLocaleString()} km</td>
+                    <td className="p-4 text-slate-300 text-sm">{parseFloat(row.fuel.total_fuel).toFixed(2)} L</td>
+                    <td className="p-4 font-semibold text-blue-400 text-sm">{row.fuel.efficiency} km/L</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
 
+          {/* Active Table: 2. Fleet Utilization */}
+          {activeReport === 'utilization' && (
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-slate-800 bg-slate-850/50">
+                  <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Vehicle</th>
+                  <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">License Plate</th>
+                  <th 
+                    className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 cursor-pointer hover:bg-slate-800"
+                    onClick={() => handleSort('trips_count')}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Total Trips Logged</span>
+                      <ArrowUpDown size={12} />
+                    </div>
+                  </th>
+                  <th 
+                    className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 cursor-pointer hover:bg-slate-800"
+                    onClick={() => handleSort('days_on_trips')}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Days Active</span>
+                      <ArrowUpDown size={12} />
+                    </div>
+                  </th>
+                  <th 
+                    className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 cursor-pointer hover:bg-slate-800"
+                    onClick={() => handleSort('percentage')}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Utilization % (30d)</span>
+                      <ArrowUpDown size={12} />
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedData.map((row) => (
+                  <tr key={row.vehicle_id} className="border-b border-slate-800 hover:bg-slate-850/30 transition-colors">
+                    <td className="p-4 font-bold text-white text-sm">{row.make} {row.model}</td>
+                    <td className="p-4 text-slate-300 font-medium text-sm">{row.license_plate}</td>
+                    <td className="p-4 text-slate-300 text-sm">{row.utilization.trips_count} trips</td>
+                    <td className="p-4 text-slate-300 text-sm">{row.utilization.days_on_trips} days</td>
+                    <td className="p-4 text-sm font-semibold text-blue-400">
+                      {row.utilization.percentage}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {/* Active Table: 3. Operational Cost */}
+          {activeReport === 'costs' && (
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-slate-800 bg-slate-850/50">
+                  <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Vehicle</th>
+                  <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">License Plate</th>
+                  <th 
+                    className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 cursor-pointer hover:bg-slate-800"
+                    onClick={() => handleSort('fuel_cost')}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Fuel Cost</span>
+                      <ArrowUpDown size={12} />
+                    </div>
+                  </th>
+                  <th 
+                    className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 cursor-pointer hover:bg-slate-800"
+                    onClick={() => handleSort('maintenance_cost')}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Maintenance Cost</span>
+                      <ArrowUpDown size={12} />
+                    </div>
+                  </th>
+                  <th 
+                    className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 cursor-pointer hover:bg-slate-800"
+                    onClick={() => handleSort('operational_cost')}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Operational Cost</span>
+                      <ArrowUpDown size={12} />
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedData.map((row) => (
+                  <tr key={row.vehicle_id} className="border-b border-slate-800 hover:bg-slate-850/30 transition-colors">
+                    <td className="p-4 font-bold text-white text-sm">{row.make} {row.model}</td>
+                    <td className="p-4 text-slate-300 font-medium text-sm">{row.license_plate}</td>
+                    <td className="p-4 text-slate-300 text-sm">₹{parseFloat(row.costs.fuel_cost).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                    <td className="p-4 text-slate-300 text-sm">₹{parseFloat(row.costs.maintenance_cost).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                    <td className="p-4 font-bold text-amber-400 text-sm">₹{parseFloat(row.costs.operational_cost).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {/* Active Table: 4. Vehicle ROI */}
+          {activeReport === 'roi' && (
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-slate-800 bg-slate-850/50">
+                  <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Vehicle</th>
+                  <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">License Plate</th>
+                  <th 
+                    className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 cursor-pointer hover:bg-slate-800"
+                    onClick={() => handleSort('revenue')}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Total Revenue</span>
+                      <ArrowUpDown size={12} />
+                    </div>
+                  </th>
+                  <th 
+                    className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 cursor-pointer hover:bg-slate-800"
+                    onClick={() => handleSort('operational_cost')}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Operational Cost</span>
+                      <ArrowUpDown size={12} />
+                    </div>
+                  </th>
+                  <th 
+                    className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 cursor-pointer hover:bg-slate-800"
+                    onClick={() => handleSort('acquisition_cost')}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Acquisition Cost</span>
+                      <ArrowUpDown size={12} />
+                    </div>
+                  </th>
+                  <th 
+                    className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 cursor-pointer hover:bg-slate-800"
+                    onClick={() => handleSort('roi_value')}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Return On Investment (ROI)</span>
+                      <ArrowUpDown size={12} />
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedData.map((row) => {
+                  const roiPercent = (row.roi.roi_value * 100).toFixed(1);
+                  return (
+                    <tr key={row.vehicle_id} className="border-b border-slate-800 hover:bg-slate-850/30 transition-colors">
+                      <td className="p-4 font-bold text-white text-sm">{row.make} {row.model}</td>
+                      <td className="p-4 text-slate-300 font-medium text-sm">{row.license_plate}</td>
+                      <td className="p-4 text-slate-300 text-sm">₹{parseFloat(row.roi.revenue).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                      <td className="p-4 text-slate-300 text-sm">₹{parseFloat(row.roi.operational_cost).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                      <td className="p-4 text-slate-300 text-sm">₹{parseFloat(row.roi.acquisition_cost).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                      <td className={`p-4 font-bold text-sm ${parseFloat(row.roi.roi_value) >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        {roiPercent}%
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+
+        </div>
+      )}
     </div>
   );
 };
