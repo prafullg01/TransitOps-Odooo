@@ -41,3 +41,29 @@ CREATE TABLE drivers (
     status VARCHAR(50) NOT NULL DEFAULT 'Available' CHECK (status IN ('Available', 'On Trip', 'Suspended'))
 );
 
+-- Create Trips table
+CREATE TABLE trips (
+    id SERIAL PRIMARY KEY,
+    source VARCHAR(100) NOT NULL CHECK (source IN ('New York', 'Chicago', 'Los Angeles', 'Houston', 'Atlanta', 'Mumbai', 'Delhi', 'Bengaluru', 'Chennai', 'Kolkata')),
+    destination VARCHAR(100) NOT NULL CHECK (destination IN ('New York', 'Chicago', 'Los Angeles', 'Houston', 'Atlanta', 'Mumbai', 'Delhi', 'Bengaluru', 'Chennai', 'Kolkata')),
+    cargo_weight DECIMAL(10, 2) NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'Draft' CHECK (status IN ('Draft', 'Dispatched', 'Completed', 'Cancelled')),
+    vehicle_id INTEGER REFERENCES vehicles(id) ON DELETE SET NULL,
+    driver_id INTEGER REFERENCES drivers(id) ON DELETE SET NULL,
+    revenue DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP
+);
+
+-- Create Maintenance Logs table
+CREATE TABLE maintenance_logs (
+    id SERIAL PRIMARY KEY,
+    vehicle_id INTEGER NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
+    description TEXT NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'Open' CHECK (status IN ('Open', 'Closed')),
+    odometer_at_service INTEGER NOT NULL,
+    cost DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    start_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    end_date DATE
+);
+
