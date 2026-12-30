@@ -160,5 +160,55 @@ router.post('/:id/cancel', authenticateToken, requireRole(['Fleet Manager', 'Dri
   }
 });
 
+// POST complete trip
+router.post('/:id/complete', authenticateToken, requireRole(['Fleet Manager', 'Driver']), async (req, res) => {
+  const { id } = req.params;
+  const { odometer_reading, fuel_amount, fuel_cost } = req.body;
+
+  try {
+    const tripRes = await db.query('SELECT * FROM trips WHERE id = $1', [id]);
+    if (tripRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Trip not found' });
+    }
+
+    const trip = tripRes.rows[0];
+    if (trip.status !== 'Dispatched') {
+      return res.status(400).json({ error: 'Only Dispatched trips can be completed' });
+    }
+
+    // Complete trip
+    await db.query("UPDATE trips SET status = 'Completed', completed_at = CURRENT_TIMESTAMP WHERE id = $1", [id]);
+
+    // Revert statuses to Available
+    if (trip.vehicle_id) {
+      await db.query("UPDATE vehicles SET status = 'Available' WHERE id = $1", [trip.vehicle_id]);
+      if (odometer_reading) {
+        await db.query("UPDATE vehicles SET odometer = $1 WHERE id = $2", [odometer_reading, trip.vehicle_id]);
+      }
+    }
+    if (trip.driver_id) {
+      await db.query("UPDATE drivers SET status = 'Available' WHERE id = $1", [trip.driver_id]);
+    }
+
+    // Optional: Log fuel if submitted upon completion
+    if (trip.vehicle_id && trip.driver_id && fuel_amount && fuel_cost && odometer_reading) {
+      const vehRes = await db.query('SELECT odometer FROM vehicles WHERE id = $1', [trip.vehicle_id]);
+      const prevOdo = vehRes.rows[0] ? vehRes.rows[0].odometer : 0;
+      const distance = Math.max(0, odometer_reading - prevOdo);
+
+      await db.query(
+        `INSERT INTO fuel_logs (vehicle_id, driver_id, date, fuel_amount, distance_traveled, cost)
+         VALUES ($1, $2, CURRENT_DATE, $3, $4, $5)`,
+        [trip.vehicle_id, trip.driver_id, fuel_amount, distance, fuel_cost]
+      );
+    }
+
+    res.json({ message: 'Trip completed successfully' });
+  } catch (err) {
+    console.error('Error completing trip:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 
 module.exports = router;
