@@ -30,5 +30,42 @@ router.get('/', authenticateToken, async (req, res) => {
   }
 });
 
+// POST new vehicle
+router.post('/', authenticateToken, requireRole(['Fleet Manager']), async (req, res) => {
+  const { make, model, year, license_plate, max_cargo_weight, odometer, status, home_depot, acquisition_cost } = req.body;
+  
+  if (!make || !model || !year || !license_plate || !max_cargo_weight || !home_depot) {
+    return res.status(400).json({ error: 'Missing required vehicle fields' });
+  }
+
+  try {
+    const checkPlate = await db.query('SELECT * FROM vehicles WHERE license_plate = $1', [license_plate]);
+    if (checkPlate.rows.length > 0) {
+      return res.status(400).json({ error: 'Vehicle license plate already exists' });
+    }
+
+    const result = await db.query(
+      `INSERT INTO vehicles (make, model, year, license_plate, max_cargo_weight, odometer, status, home_depot, acquisition_cost)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      [
+        make,
+        model,
+        year,
+        license_plate,
+        max_cargo_weight,
+        odometer || 0,
+        status || 'Available',
+        home_depot,
+        acquisition_cost || 0.00
+      ]
+    );
+
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    console.error('Error creating vehicle:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 
 module.exports = router;
