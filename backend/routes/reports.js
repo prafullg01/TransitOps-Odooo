@@ -34,6 +34,24 @@ router.get('/', authenticateToken, async (req, res) => {
       // Operational Cost = Fuel Cost + Maintenance Cost
       const operationalCost = fuelCost + maintenanceCost;
 
+      // 3. Utilization calculations
+      const vTrips = trips.filter(t => t.vehicle_id === vehicle.id);
+      const tripsCount = vTrips.length;
+      
+      // Calculate days on trip (assume average trip takes 2 days)
+      const completedOrDispatchedTrips = vTrips.filter(t => t.status === 'Completed' || t.status === 'Dispatched');
+      const daysOnTrips = completedOrDispatchedTrips.length * 2.0;
+      // Fleet Utilization % = (Days on trips / 30-day baseline) * 100
+      const utilization = Math.min(100, Math.round((daysOnTrips / 30) * 100 * 10) / 10);
+
+      // 4. ROI calculations
+      const totalRevenue = vTrips
+        .filter(t => t.status === 'Completed' || t.status === 'Dispatched')
+        .reduce((sum, t) => sum + parseFloat(t.revenue), 0);
+
+      const acqCost = parseFloat(vehicle.acquisition_cost);
+      // ROI = (Total Revenue - Operational Cost) / Acquisition Cost
+      const roi = acqCost > 0 ? (totalRevenue - operationalCost) / acqCost : 0.0;
 
       return {
         vehicle_id: vehicle.id,
@@ -45,10 +63,21 @@ router.get('/', authenticateToken, async (req, res) => {
           total_fuel: totalFuel,
           efficiency: Math.round(fuelEfficiency * 100) / 100
         },
+        utilization: {
+          trips_count: tripsCount,
+          days_on_trips: daysOnTrips,
+          percentage: utilization || 0.0
+        },
         costs: {
           fuel_cost: fuelCost,
           maintenance_cost: maintenanceCost,
           operational_cost: operationalCost
+        },
+        roi: {
+          revenue: totalRevenue,
+          operational_cost: operationalCost,
+          acquisition_cost: acqCost,
+          roi_value: Math.round(roi * 1000) / 1000 // decimal ratio format (e.g. 0.125 for 12.5% ROI)
         }
       };
     });
