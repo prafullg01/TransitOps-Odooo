@@ -139,6 +139,40 @@ router.get('/', authenticateToken, async (req, res) => {
       }
     });
 
+    // B. Fetch active Fuel Anomalies and other alerts from the DB
+    let dbAlertsQuery = `
+      SELECT a.*, v.license_plate as vehicle_plate, v.make as vehicle_make, v.model as vehicle_model 
+      FROM alerts a
+      JOIN vehicles v ON a.vehicle_id = v.id
+      WHERE a.resolved = FALSE
+    `;
+    let dbAlertsParams = [];
+    if (region) {
+      dbAlertsQuery += ' AND v.home_depot = $1';
+      dbAlertsParams.push(region);
+    }
+    dbAlertsQuery += ' ORDER BY a.id DESC';
+    const dbAlertsRes = await db.query(dbAlertsQuery, dbAlertsParams);
+    
+    const dbAlerts = dbAlertsRes.rows.map(row => ({
+      id: row.id,
+      type: row.type,
+      vehicle_id: row.vehicle_id,
+      vehicle_plate: row.vehicle_plate,
+      vehicle_name: `${row.vehicle_make} ${row.vehicle_model}`,
+      description: row.description,
+      severity: row.severity,
+      created_at: row.created_at,
+      resolved: row.resolved
+    }));
+
+    // Combine alerts
+    const allAlerts = [...predictiveAlerts, ...dbAlerts].sort((a, b) => {
+      // Critical first, then Warning
+      if (a.severity === 'Critical' && b.severity !== 'Critical') return -1;
+      if (a.severity !== 'Critical' && b.severity === 'Critical') return 1;
+      return new Date(b.created_at) - new Date(a.created_at);
+    });
 
     res.json({
       kpis: {
@@ -164,10 +198,26 @@ router.get('/', authenticateToken, async (req, res) => {
           profit: revenueSum - operationalCost - tollsCost - miscCost
         }
       },
-      alerts: predictiveAlerts
+      alerts: allAlerts
     });
   } catch (err) {
     console.error('Error fetching dashboard stats:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST resolve alert
+router.post('/alerts/:id/resolve', authenticateToken, async (req, res) => {
+  const { id } = req.params;
+  try {
+    if (id.startsWith('pred-')) {
+      // Dynamic alerts are resolved by scheduling maintenance, not manually database flag.
+      return res.status(400).json({ error: 'Predictive maintenance alerts are resolved by creating a maintenance log.' });
+    }
+    await db.query('UPDATE alerts SET resolved = TRUE WHERE id = $1', [id]);
+    res.json({ message: 'Alert resolved successfully' });
+  } catch (err) {
+    console.error('Error resolving alert:', err);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
