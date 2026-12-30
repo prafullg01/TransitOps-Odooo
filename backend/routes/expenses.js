@@ -87,5 +87,42 @@ router.post('/fuel', authenticateToken, requireRole(['Fleet Manager', 'Driver'])
   }
 });
 
+// GET other expenses
+router.get('/other', authenticateToken, async (req, res) => {
+  try {
+    const result = await db.query(`
+      SELECT o.*, t.source, t.destination, v.license_plate
+      FROM other_expenses o
+      LEFT JOIN trips t ON o.trip_id = t.id
+      LEFT JOIN vehicles v ON t.vehicle_id = v.id
+      ORDER BY o.id DESC
+    `);
+    res.json(result.rows);
+  } catch (err) {
+    console.error('Error fetching expenses:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST new other expense
+router.post('/other', authenticateToken, requireRole(['Fleet Manager']), async (req, res) => {
+  const { trip_id, type, amount, description } = req.body;
+
+  if (!trip_id || !type || !amount) {
+    return res.status(400).json({ error: 'Missing required expense fields: trip_id, type, amount' });
+  }
+
+  try {
+    const result = await db.query(
+      `INSERT INTO other_expenses (trip_id, type, amount, description)
+       VALUES ($1, $2, $3, $4) RETURNING *`,
+      [trip_id, type, amount, description || '']
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    console.error('Error creating other expense:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
 
 module.exports = router;
