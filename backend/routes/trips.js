@@ -210,5 +210,91 @@ router.post('/:id/complete', authenticateToken, requireRole(['Fleet Manager', 'D
   }
 });
 
+// GET recommendations for smart dispatch
+router.get('/recommendations', authenticateToken, async (req, res) => {
+  const { cargo_weight } = req.query;
+  const weight = parseFloat(cargo_weight);
+
+  if (isNaN(weight)) {
+    return res.status(400).json({ error: 'cargo_weight is required and must be a number' });
+  }
+
+  try {
+    // 1. Fetch eligible vehicles (Available, Max Capacity >= cargo_weight)
+    const vehRes = await db.query(
+      "SELECT * FROM vehicles WHERE status = 'Available' AND max_cargo_weight >= $1",
+      [weight]
+    );
+
+    // 2. Fetch eligible drivers (Available, License valid, Not suspended)
+    const drvRes = await db.query(
+      "SELECT * FROM drivers WHERE status = 'Available' AND license_expiry >= CURRENT_DATE"
+    );
+
+    const vehicles = vehRes.rows;
+    const drivers = drvRes.rows;
+
+    if (vehicles.length === 0 || drivers.length === 0) {
+      return res.json([]); // No possible pairings
+    }
+
+    // Gather extra data for normalization and scoring:
+    // A. Rolling Fuel average of fleet
+    const fuelLogsRes = await db.query('SELECT vehicle_id, fuel_amount, distance_traveled, cost FROM fuel_logs');
+    const fuelLogs = fuelLogsRes.rows;
+
+    // Calculate average efficiency for each vehicle: distance_traveled / fuel_amount
+    const vehEfficiencies = {};
+    const vehCosts = {};
+    
+    fuelLogs.forEach(log => {
+      if (!vehEfficiencies[log.vehicle_id]) {
+        vehEfficiencies[log.vehicle_id] = { fuel: 0, distance: 0, cost: 0 };
+      }
+      vehEfficiencies[log.vehicle_id].fuel += parseFloat(log.fuel_amount);
+      vehEfficiencies[log.vehicle_id].distance += parseFloat(log.distance_traveled);
+      vehEfficiencies[log.vehicle_id].cost += parseFloat(log.cost);
+    });
+
+    let fleetEffSum = 0;
+    let fleetEffCount = 0;
+    
+    const calculatedVehStats = {};
+    Object.keys(vehEfficiencies).forEach(vId => {
+      const stats = vehEfficiencies[vId];
+      const eff = stats.fuel > 0 ? stats.distance / stats.fuel : 3.0; // default 3 km/L
+      const costPerKm = stats.distance > 0 ? stats.cost / stats.distance : 0.5; // default $0.50/km
+      calculatedVehStats[vId] = { efficiency: eff, costPerKm };
+      fleetEffSum += eff;
+      fleetEffCount++;
+    });
+
+    const fleetAvgEff = fleetEffCount > 0 ? fleetEffSum / fleetEffCount : 3.0;
+
+    // B. Maintenance closed logs for headroom
+    const maintLogsRes = await db.query(
+      "SELECT vehicle_id, MAX(odometer_at_service) as last_service_odo FROM maintenance_logs WHERE status = 'Closed' GROUP BY vehicle_id"
+    );
+    const lastServiceMap = {};
+    maintLogsRes.rows.forEach(row => {
+      lastServiceMap[row.vehicle_id] = row.last_service_odo;
+    });
+
+    // C. Last completed trip dates for vehicles to calculate idle days
+    const lastTripRes = await db.query(
+      "SELECT vehicle_id, MAX(completed_at) as last_completed FROM trips WHERE status = 'Completed' AND vehicle_id IS NOT NULL GROUP BY vehicle_id"
+    );
+    const lastTripMap = {};
+    lastTripRes.rows.forEach(row => {
+      lastTripMap[row.vehicle_id] = new Date(row.last_completed);
+    });
+
+
+    res.json([]);
+  } catch (err) {
+    console.error('Error generating recommendations:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
 
 module.exports = router;
