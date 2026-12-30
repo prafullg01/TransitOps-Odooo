@@ -77,5 +77,9 @@ router.post('/register', async (req, res) => {
   }
 });
 
+// Me endpoint
+router.get('/me', authenticateToken, (req, res) => {
+  res.json({ user: req.user });
+});
 
 module.exports = router;
