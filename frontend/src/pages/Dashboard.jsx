@@ -191,6 +191,79 @@ const Dashboard = () => {
           />
         </div>
 
+        {/* Live Map (Spans 3 cols) */}
+        <motion.div variants={itemVariants} className="col-span-1 md:col-span-2 lg:col-span-3 row-span-2 bg-white rounded-[2rem] border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden flex flex-col relative group">
+          <div className="absolute top-6 left-6 z-[1000] bg-white/90 backdrop-blur-xl px-5 py-2.5 rounded-full border border-slate-200 shadow-lg flex items-center gap-3">
+            <span className="relative flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
+            </span>
+            <span className="text-sm font-extrabold text-slate-800 tracking-wide uppercase">Live Tracking</span>
+          </div>
+          <div className="flex-1 w-full min-h-[400px] lg:h-[600px] z-0">
+             <LiveMap vehicles={vehicles} trips={trips} />
+          </div>
+        </motion.div>
+
+        {/* Alerts (Spans 1 col, 2 rows) */}
+        <motion.div variants={itemVariants} className="col-span-1 md:col-span-2 lg:col-span-1 row-span-2 bg-white rounded-[2rem] border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6 md:p-8 flex flex-col min-h-[400px] lg:h-[600px]">
+          <div className="flex justify-between items-end mb-6 border-b border-slate-100 pb-5">
+            <h3 className="text-2xl font-extrabold text-slate-800 tracking-tight">Anomalies</h3>
+            <span className="bg-red-50 text-red-600 px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm">
+              {alerts.length} Detect
+            </span>
+          </div>
+          
+          <div className="flex-1 overflow-y-auto space-y-4 pr-2">
+            {alerts.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-full text-slate-400 space-y-4">
+                <div className="p-4 bg-emerald-50 rounded-full">
+                  <CheckCircle size={40} className="text-emerald-500" />
+                </div>
+                <p className="text-base font-bold text-slate-500">Fleet operating normally</p>
+              </div>
+            ) : (
+              alerts.map((alert, idx) => (
+                <motion.div 
+                  initial={shouldReduceMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: shouldReduceMotion ? 0 : 0.5 + (idx * 0.1) }}
+                  key={alert.id}
+                  className={`border rounded-2xl p-5 space-y-4 transition-all hover:shadow-lg ${
+                    alert.severity === 'Critical'
+                      ? 'bg-gradient-to-br from-red-50/50 to-white border-red-100'
+                      : 'bg-gradient-to-br from-amber-50/50 to-white border-amber-100'
+                  }`}
+                >
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="flex items-center gap-2">
+                      <div className={`p-1.5 rounded-lg ${alert.severity === 'Critical' ? 'bg-red-100' : 'bg-amber-100'}`}>
+                        <AlertTriangle size={16} className={alert.severity === 'Critical' ? 'text-red-600' : 'text-amber-600'} />
+                      </div>
+                      <span className="text-sm font-extrabold text-slate-800 leading-tight">{alert.type}</span>
+                    </div>
+                  </div>
+
+                  <p className="text-sm text-slate-600 font-medium leading-relaxed">
+                    {alert.description}
+                  </p>
+
+                  <div className="flex justify-between items-center text-xs text-slate-500 pt-3 border-t border-slate-200/60 mt-3">
+                    <span className="font-bold bg-slate-100 px-2 py-1 rounded-md">{alert.vehicle_plate}</span>
+                    {!String(alert.id).startsWith('pred-') && (
+                      <button
+                        onClick={() => handleResolveAlert(alert.id)}
+                        className="text-blue-600 hover:text-blue-800 font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                      >
+                        Resolve
+                      </button>
+                    )}
+                  </div>
+                </motion.div>
+              ))
+            )}
+          </div>
+        </motion.div>
 
       </div>
     </motion.div>
