@@ -240,7 +240,86 @@ const Drivers = () => {
         </form>
       )}
 
-
+      {loading ? (
+        <div className="p-8 text-center text-slate-400">Loading drivers database...</div>
+      ) : (
+        <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-800 bg-slate-850/50">
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Driver Name</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">License Number</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">License Expiry</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Safety Score</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Status</th>
+                {hasWriteAccess && <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 text-right">Actions</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {drivers.map((driver) => {
+                const isExpired = new Date(driver.license_expiry) < new Date();
+                return (
+                  <tr key={driver.id} className="border-b border-slate-800 hover:bg-slate-850/30 transition-colors">
+                    <td className="p-4 font-bold text-white text-sm">{driver.name}</td>
+                    <td className="p-4 text-slate-300 font-medium text-sm">{driver.license_number}</td>
+                    <td className="p-4 text-sm">
+                      <div className="flex items-center gap-1.5">
+                        <span className={isExpired ? 'text-red-400 font-bold' : 'text-slate-300'}>
+                          {driver.license_expiry ? driver.license_expiry.split('T')[0] : 'N/A'}
+                        </span>
+                        {isExpired && (
+                          <span className="flex items-center gap-0.5 text-[10px] bg-red-500/10 text-red-400 border border-red-500/25 px-1.5 py-0.5 rounded-full font-bold">
+                            <AlertCircle size={10} />
+                            EXPIRED
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="p-4 text-sm font-semibold">
+                      <span className={
+                        driver.safety_score >= 90 ? 'text-green-400' :
+                        driver.safety_score >= 80 ? 'text-amber-400' :
+                        'text-red-400'
+                      }>
+                        {parseFloat(driver.safety_score).toFixed(1)}/100
+                      </span>
+                    </td>
+                    <td className="p-4">
+                      <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
+                        driver.status === 'Available' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
+                        driver.status === 'On Trip' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
+                        'bg-red-500/10 text-red-400 border-red-500/20'
+                      }`}>
+                        {driver.status}
+                      </span>
+                    </td>
+                    {hasWriteAccess && (
+                      <td className="p-4 text-right">
+                        <div className="flex gap-2 justify-end">
+                          <button
+                            onClick={() => handleEditClick(driver)}
+                            className="p-1.5 bg-slate-800 hover:bg-slate-700 text-blue-400 hover:text-white rounded-lg transition-colors border border-slate-700"
+                          >
+                            <Edit2 size={14} />
+                          </button>
+                          {isManager && (
+                            <button
+                              onClick={() => handleDeleteClick(driver.id)}
+                              className="p-1.5 bg-slate-800 hover:bg-slate-750 text-red-400 hover:text-white rounded-lg transition-colors border border-slate-700"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 };
