@@ -49,5 +49,48 @@ router.post('/', authenticateToken, requireRole(['Fleet Manager']), async (req, 
   }
 });
 
+// POST close maintenance log
+router.post('/:id/close', authenticateToken, requireRole(['Fleet Manager']), async (req, res) => {
+  const { id } = req.params;
+  const { cost, end_date } = req.body;
+
+  try {
+    const logRes = await db.query('SELECT * FROM maintenance_logs WHERE id = $1', [id]);
+    if (logRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Maintenance log not found' });
+    }
+
+    const log = logRes.rows[0];
+    if (log.status === 'Closed') {
+      return res.status(400).json({ error: 'Maintenance is already closed' });
+    }
+
+    const finalCost = cost !== undefined ? cost : log.cost;
+    const finalEndDate = end_date || new Date();
+
+    // Close log
+    const updatedLogRes = await db.query(
+      `UPDATE maintenance_logs
+       SET status = 'Closed', cost = $1, end_date = $2
+       WHERE id = $3 RETURNING *`,
+      [finalCost, finalEndDate, id]
+    );
+
+    // Retrieve vehicle details to check if status is Retired
+    const vehRes = await db.query('SELECT status, odometer FROM vehicles WHERE id = $1', [log.vehicle_id]);
+    if (vehRes.rows.length > 0) {
+      const currentStatus = vehRes.rows[0].status;
+      // Closing maintenance sets the vehicle status back to Available unless the vehicle's status is Retired
+      if (currentStatus !== 'Retired') {
+        await db.query("UPDATE vehicles SET status = 'Available' WHERE id = $1", [log.vehicle_id]);
+      }
+    }
+
+    res.json(updatedLogRes.rows[0]);
+  } catch (err) {
+    console.error('Error closing maintenance log:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
 
 module.exports = router;
