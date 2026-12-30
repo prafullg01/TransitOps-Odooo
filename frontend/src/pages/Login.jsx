@@ -172,6 +172,42 @@ const Login = () => {
 
         </div>
 
+        {/* Right Info / SVG Side */}
+        <div className="hidden md:flex w-1/2 bg-slate-50 p-12 flex-col items-center justify-center border-l border-slate-100">
+          <div className="w-full max-w-sm mb-12">
+            {/* Contextual Fleet SVG */}
+            <svg viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto drop-shadow-xl">
+              {/* Dashboard Window */}
+              <rect x="40" y="40" width="320" height="220" rx="24" fill="white" stroke="#e2e8f0" strokeWidth="8"/>
+              {/* Header */}
+              <rect x="40" y="40" width="320" height="50" rx="24" fill="#f8fafc"/>
+              <circle cx="80" cy="65" r="8" fill="#ef4444"/>
+              <circle cx="110" cy="65" r="8" fill="#f59e0b"/>
+              <circle cx="140" cy="65" r="8" fill="#22c55e"/>
+              
+              {/* Map UI Element */}
+              <rect x="70" y="110" width="160" height="120" rx="16" fill="#f1f5f9"/>
+              <path d="M90 190 Q 120 120, 190 140" stroke="#3b82f6" strokeWidth="8" strokeLinecap="round" strokeDasharray="12 12"/>
+              <circle cx="90" cy="190" r="12" fill="#3b82f6"/>
+              <circle cx="190" cy="140" r="12" fill="#3b82f6"/>
+
+              {/* Side Panels */}
+              <rect x="250" y="110" width="80" height="30" rx="10" fill="#e2e8f0"/>
+              <rect x="250" y="150" width="80" height="30" rx="10" fill="#e2e8f0"/>
+              <rect x="250" y="190" width="80" height="30" rx="10" fill="#e2e8f0"/>
+            </svg>
+          </div>
+          
+          <div className="w-full max-w-sm bg-white p-6 rounded-3xl border border-slate-200 shadow-sm text-center">
+             <h4 className="font-display font-bold text-slate-800 mb-2">Test Credentials</h4>
+             <div className="flex flex-wrap justify-center gap-2">
+                <button onClick={() => handleQuickSelect('manager', 'password')} className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-xs font-bold hover:bg-slate-200">Manager</button>
+                <button onClick={() => handleQuickSelect('driver1', 'password')} className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-xs font-bold hover:bg-slate-200">Driver</button>
+                <button onClick={() => handleQuickSelect('safety', 'password')} className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-xs font-bold hover:bg-slate-200">Safety</button>
+             </div>
+          </div>
+        </div>
+
       </motion.div>
     </div>
   );
