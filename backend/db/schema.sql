@@ -67,3 +67,34 @@ CREATE TABLE maintenance_logs (
     end_date DATE
 );
 
+-- Create Fuel Logs table
+CREATE TABLE fuel_logs (
+    id SERIAL PRIMARY KEY,
+    vehicle_id INTEGER NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
+    driver_id INTEGER NOT NULL REFERENCES drivers(id) ON DELETE CASCADE,
+    date DATE NOT NULL DEFAULT CURRENT_DATE,
+    fuel_amount DECIMAL(10, 2) NOT NULL, -- in liters
+    distance_traveled DECIMAL(10, 2) NOT NULL, -- in km
+    cost DECIMAL(10, 2) NOT NULL -- in dollars
+);
+
+-- Create Other Expenses table
+CREATE TABLE other_expenses (
+    id SERIAL PRIMARY KEY,
+    trip_id INTEGER REFERENCES trips(id) ON DELETE CASCADE,
+    type VARCHAR(50) NOT NULL CHECK (type IN ('Toll', 'Miscellaneous')),
+    amount DECIMAL(10, 2) NOT NULL,
+    description TEXT
+);
+
+-- Create Alerts table
+CREATE TABLE alerts (
+    id SERIAL PRIMARY KEY,
+    type VARCHAR(50) NOT NULL CHECK (type IN ('Fuel Anomaly', 'Predictive Maintenance')),
+    vehicle_id INTEGER REFERENCES vehicles(id) ON DELETE CASCADE,
+    description TEXT NOT NULL,
+    severity VARCHAR(50) NOT NULL DEFAULT 'Warning' CHECK (severity IN ('Warning', 'Critical')),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolved BOOLEAN NOT NULL DEFAULT FALSE
+);
+
