@@ -414,6 +414,156 @@ const MaintenanceFuel = () => {
             </div>
           )}
 
+          {/* 2. Fuel Logs Tab */}
+          {activeTab === 'fuel' && (
+            <div className="space-y-6">
+              <div className="flex justify-end">
+                {isDriverOrManager && !showFuelForm && (
+                  <button
+                    onClick={() => setShowFuelForm(true)}
+                    className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2.5 rounded-xl transition-colors text-sm"
+                  >
+                    <Plus size={16} />
+                    <span>Log Fuel Intake</span>
+                  </button>
+                )}
+              </div>
+
+              {showFuelForm && (
+                <form onSubmit={handleFuelSubmit} className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+                  <h3 className="text-lg font-bold text-white">Log Fuel Intake</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Select Vehicle</label>
+                      <select
+                        value={fuelVehId}
+                        onChange={(e) => setFuelVehId(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors text-sm"
+                        required
+                      >
+                        <option value="">-- Choose Vehicle --</option>
+                        {vehicles.map(v => (
+                          <option key={v.id} value={v.id}>{v.make} {v.model} ({v.license_plate})</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Select Driver</label>
+                      <select
+                        value={fuelDriverId}
+                        onChange={(e) => setFuelDriverId(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors text-sm"
+                        required
+                      >
+                        <option value="">-- Choose Driver --</option>
+                        {drivers.map(d => (
+                          <option key={d.id} value={d.id}>{d.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Date</label>
+                      <input
+                        type="date"
+                        value={fuelDate}
+                        onChange={(e) => setFuelDate(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Fuel Amount (Liters)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={fuelAmt}
+                        onChange={(e) => setFuelAmt(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors text-sm"
+                        placeholder="e.g. 150"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Distance Traveled (km)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={fuelDist}
+                        onChange={(e) => setFuelDist(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors text-sm"
+                        placeholder="e.g. 450"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Total Price Paid (₹)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={fuelCost}
+                        onChange={(e) => setFuelCost(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors text-sm"
+                        placeholder="e.g. 210.00"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="flex gap-3 justify-end pt-4">
+                    <button
+                      type="button"
+                      onClick={() => setShowFuelForm(false)}
+                      className="bg-slate-950 border border-slate-800 hover:bg-slate-850 text-slate-300 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+                    >
+                      Save fuel log
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-800 bg-slate-850/50">
+                      <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Date</th>
+                      <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Vehicle</th>
+                      <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Driver</th>
+                      <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Fuel Amount</th>
+                      <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Distance</th>
+                      <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Total Cost</th>
+                      <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Efficiency</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {fuelLogs.map((log) => {
+                      const eff = log.fuel_amount > 0 ? log.distance_traveled / log.fuel_amount : 0;
+                      return (
+                        <tr key={log.id} className="border-b border-slate-800 hover:bg-slate-850/30 transition-colors">
+                          <td className="p-4 text-slate-300 text-sm font-medium">{log.date ? log.date.split('T')[0] : 'N/A'}</td>
+                          <td className="p-4">
+                            <span className="font-bold text-white text-sm block">{log.vehicle_make} {log.vehicle_model}</span>
+                            <span className="text-[10px] text-slate-500 font-medium">Plate: {log.vehicle_plate}</span>
+                          </td>
+                          <td className="p-4 text-slate-300 text-sm font-semibold">{log.driver_name}</td>
+                          <td className="p-4 text-slate-300 text-sm">{parseFloat(log.fuel_amount).toFixed(2)} L</td>
+                          <td className="p-4 text-slate-300 text-sm">{parseFloat(log.distance_traveled).toLocaleString()} km</td>
+                          <td className="p-4 text-slate-300 text-sm font-bold">₹{parseFloat(log.cost).toFixed(2)}</td>
+                          <td className="p-4 text-sm font-semibold text-blue-400">
+                            {eff.toFixed(2)} km/L
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
 
         </div>
       )}
