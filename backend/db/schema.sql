@@ -134,3 +134,22 @@ INSERT INTO trips (source, destination, cargo_weight, status, vehicle_id, driver
 ('Chicago', 'Los Angeles', 22000.00, 'Completed', 2, 2, 5400.00, '2026-07-03 09:00:00', '2026-07-05 14:00:00'),
 ('Los Angeles', 'Houston', 18000.00, 'Draft', NULL, NULL, 4100.00, '2026-07-10 12:00:00', NULL);
 
+-- Seed Maintenance Logs
+INSERT INTO maintenance_logs (vehicle_id, description, status, odometer_at_service, cost, start_date, end_date) VALUES
+(1, 'Engine Oil and Filter Change', 'Closed', 80000, 350.00, '2026-06-15', '2026-06-15'),
+(4, 'Transmission Inspection & Repair', 'Open', 185000, 1200.00, '2026-07-10', NULL);
+
+-- Seed Fuel Logs
+INSERT INTO fuel_logs (vehicle_id, driver_id, date, fuel_amount, distance_traveled, cost) VALUES
+(1, 1, '2026-07-02', 380.00, 1140.00, 520.00), -- 3 km/L
+(2, 2, '2026-07-05', 720.00, 2400.00, 980.00); -- 3.33 km/L
+
+-- Seed Other Expenses
+INSERT INTO other_expenses (trip_id, type, amount, description) VALUES
+(1, 'Toll', 75.00, 'I-80 tolls'),
+(2, 'Toll', 120.00, 'Turnpike tolls'),
+(2, 'Miscellaneous', 50.00, 'Driver meal allowance');
+
+-- Seed Predictive Alerts
+INSERT INTO alerts (type, vehicle_id, description, severity, created_at, resolved) VALUES
+('Predictive Maintenance', 4, 'Vehicle PB-109-TX (Peterbilt 579) has travelled 185,000 km. Odometer exceeds 10,000 km maintenance interval by 5,000 km. Service is overdue.', 'Critical', '2026-07-11 10:00:00', false);
