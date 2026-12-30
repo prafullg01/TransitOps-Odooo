@@ -289,8 +289,79 @@ router.get('/recommendations', authenticateToken, async (req, res) => {
       lastTripMap[row.vehicle_id] = new Date(row.last_completed);
     });
 
+    // Generate pairings and calculate scores
+    const pairings = [];
+    const now = new Date();
 
-    res.json([]);
+    vehicles.forEach(vehicle => {
+      drivers.forEach(driver => {
+        // Calculate S_safety
+        const sSafety = parseFloat(driver.safety_score);
+
+        // Calculate S_fuel
+        const vehStats = calculatedVehStats[vehicle.id] || { efficiency: 3.0, costPerKm: 0.5 };
+        // Normalize: (vehicle_eff / fleet_avg) * 50 capped at 100
+        const sFuel = Math.min(100, Math.max(0, (vehStats.efficiency / fleetAvgEff) * 100));
+
+        // Calculate S_headroom
+        const lastServiceOdo = lastServiceMap[vehicle.id] || 0;
+        const distSinceMaint = vehicle.odometer - lastServiceOdo;
+        const headroom = 10000 - distSinceMaint;
+        const sHeadroom = Math.min(100, Math.max(0, (headroom / 10000) * 100));
+
+        // Calculate S_cost
+        const sCost = (1 / (1 + vehStats.costPerKm)) * 100;
+
+        // Calculate S_idle
+        const lastCompleted = lastTripMap[vehicle.id];
+        let daysIdle = 30; // Default if never had a trip
+        if (lastCompleted) {
+          const diffTime = Math.abs(now - lastCompleted);
+          daysIdle = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        }
+        // Let's normalize days idle. Since we don't have a max, let's cap it at 30 days
+        const sIdle = Math.min(100, (daysIdle / 30) * 100);
+
+        // Formula: Score = 0.30*S_safety + 0.25*S_fuel + 0.20*S_headroom + 0.15*S_cost + 0.10*S_idle
+        const score = (0.30 * sSafety) + (0.25 * sFuel) + (0.20 * sHeadroom) + (0.15 * sCost) + (0.10 * sIdle);
+
+        // Human readable reason
+        let reason = '';
+        if (driver.safety_score > 95 && sHeadroom > 80) {
+          reason = `Excellent pairing: ${driver.name} has a top-tier safety record (${driver.safety_score}) and ${vehicle.make} is freshly serviced.`;
+        } else if (driver.safety_score > 90) {
+          reason = `Recommended because of ${driver.name}'s strong safety performance of ${driver.safety_score}.`;
+        } else if (sFuel > 110) {
+          reason = `Highly efficient: ${vehicle.make} ${vehicle.model} has above-average fuel efficiency.`;
+        } else if (sIdle > 80) {
+          reason = `${vehicle.make} is ready for dispatch after being idle for ${daysIdle} days.`;
+        } else {
+          reason = `Solid baseline pairing with balanced efficiency and safety characteristics.`;
+        }
+
+        pairings.push({
+          vehicle_id: vehicle.id,
+          vehicle_make: vehicle.make,
+          vehicle_model: vehicle.model,
+          vehicle_plate: vehicle.license_plate,
+          driver_id: driver.id,
+          driver_name: driver.name,
+          score: Math.round(score * 10) / 10,
+          reason,
+          stats: {
+            safety: sSafety,
+            fuel: Math.round(sFuel),
+            headroom: Math.round(sHeadroom),
+            cost: Math.round(sCost),
+            idle: Math.round(sIdle)
+          }
+        });
+      });
+    });
+
+    // Sort pairings by score descending and return top 3
+    pairings.sort((a, b) => b.score - a.score);
+    res.json(pairings.slice(0, 3));
   } catch (err) {
     console.error('Error generating recommendations:', err);
     res.status(500).json({ error: 'Internal server error' });
