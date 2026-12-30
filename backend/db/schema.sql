@@ -119,3 +119,18 @@ INSERT INTO vehicles (make, model, year, license_plate, max_cargo_weight, odomet
 ('Mahindra', 'Blazo X', 2022, 'DL-01-AB-1234', 35000.00, 22000, 'Available', 'Delhi', 110000.00),
 ('BharatBenz', '3523R', 2023, 'KA-03-MM-5678', 35000.00, 18000, 'Available', 'Bengaluru', 115000.00);
 
+-- Seed Drivers
+INSERT INTO drivers (user_id, name, license_number, license_expiry, safety_score, status) VALUES
+(2, 'John Doe', 'DL-882736', '2027-10-15', 92.50, 'Available'),
+(3, 'Jane Smith', 'DL-992837', '2026-09-20', 97.00, 'Available'),
+(NULL, 'Bob Johnson', 'DL-112233', '2024-05-12', 85.00, 'Available'), -- Expired license, not linked to user
+(NULL, 'Alice Williams', 'DL-445566', '2028-12-01', 99.00, 'Suspended'),
+(NULL, 'Aarav Sharma', 'DL-IND-9988', '2029-01-10', 96.00, 'Available'),
+(NULL, 'Vihaan Patel', 'DL-IND-7766', '2028-05-15', 94.50, 'Available'); -- Suspended driver
+
+-- Seed Trips
+INSERT INTO trips (source, destination, cargo_weight, status, vehicle_id, driver_id, revenue, created_at, completed_at) VALUES
+('New York', 'Chicago', 15000.00, 'Completed', 1, 1, 3200.00, '2026-07-01 08:00:00', '2026-07-02 10:00:00'),
+('Chicago', 'Los Angeles', 22000.00, 'Completed', 2, 2, 5400.00, '2026-07-03 09:00:00', '2026-07-05 14:00:00'),
+('Los Angeles', 'Houston', 18000.00, 'Draft', NULL, NULL, 4100.00, '2026-07-10 12:00:00', NULL);
+
