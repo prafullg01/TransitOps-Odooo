@@ -209,10 +209,197 @@ const Trips = () => {
 
   const isDriverOrManager = user?.role === 'Fleet Manager' || user?.role === 'Driver';
 
-
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-white tracking-tight">Trips & Dispatch</h2>
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-bold text-white tracking-tight">Trips & Dispatch</h2>
+          <p className="text-slate-400 text-sm mt-1 font-sans">Dispatch planner, lifecycle controls, and smart pairings</p>
+        </div>
+        {isDriverOrManager && !showAddForm && (
+          <button
+            onClick={() => { resetForm(); setShowAddForm(true); }}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2.5 rounded-xl transition-colors text-sm"
+          >
+            <Plus size={16} />
+            <span>Create Trip</span>
+          </button>
+        )}
+      </div>
+
+      {showAddForm && (
+        <div className="space-y-6 bg-slate-900 border border-slate-800 rounded-xl p-6">
+          <h3 className="text-lg font-bold text-white">Create New Trip</h3>
+          
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Source Depot</label>
+              <select
+                value={source}
+                onChange={(e) => setSource(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors text-sm font-sans"
+              >
+                <option value="New York">New York</option>
+                <option value="Chicago">Chicago</option>
+                <option value="Los Angeles">Los Angeles</option>
+                <option value="Houston">Houston</option>
+                <option value="Atlanta">Atlanta</option>
+                <option value="Mumbai">Mumbai</option>
+                <option value="Delhi">Delhi</option>
+                <option value="Bengaluru">Bengaluru</option>
+                <option value="Chennai">Chennai</option>
+                <option value="Kolkata">Kolkata</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Destination Depot</label>
+              <select
+                value={destination}
+                onChange={(e) => setDestination(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors text-sm font-sans"
+              >
+                <option value="New York">New York</option>
+                <option value="Chicago">Chicago</option>
+                <option value="Los Angeles">Los Angeles</option>
+                <option value="Houston">Houston</option>
+                <option value="Atlanta">Atlanta</option>
+                <option value="Mumbai">Mumbai</option>
+                <option value="Delhi">Delhi</option>
+                <option value="Bengaluru">Bengaluru</option>
+                <option value="Chennai">Chennai</option>
+                <option value="Kolkata">Kolkata</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Cargo Weight (kg)</label>
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  value={cargoWeight}
+                  onChange={(e) => setCargoWeight(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors text-sm font-sans"
+                  placeholder="e.g. 15000"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={handleFetchRecommendations}
+                  disabled={fetchingRecs}
+                  className="bg-slate-950 border border-slate-800 hover:bg-slate-850 text-blue-400 hover:text-blue-300 font-semibold px-3 py-2.5 rounded-xl transition-colors text-xs shrink-0"
+                >
+                  {fetchingRecs ? 'Analyzing...' : 'Find Matches'}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Revenue (₹)</label>
+              <input
+                type="number"
+                step="0.01"
+                value={revenue}
+                onChange={(e) => setRevenue(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors text-sm font-sans"
+                placeholder="e.g. 3500.00"
+                required
+              />
+            </div>
+          </div>
+
+          {/* Smart Recommendations Panel */}
+          {recommendations.length > 0 && (
+            <div className="bg-slate-950 border border-slate-850 rounded-xl p-5 space-y-3">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-blue-400 uppercase tracking-wider">
+                <Star size={14} className="fill-current text-blue-400" />
+                Smart Dispatch Recommended Pairings
+              </span>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {recommendations.map((rec, index) => (
+                  <div 
+                    key={index}
+                    onClick={() => selectRecommendation(rec)}
+                    className={`border p-4 rounded-xl cursor-pointer transition-all hover:bg-slate-900 ${
+                      vehicleId === rec.vehicle_id && driverId === rec.driver_id
+                        ? 'border-blue-500 bg-blue-500/5'
+                        : 'border-slate-800 bg-slate-900/50'
+                    }`}
+                  >
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-xs font-bold text-white">{rec.vehicle_make} {rec.vehicle_model}</span>
+                      <span className="text-[10px] bg-blue-500/10 text-blue-400 font-bold px-2 py-0.5 rounded-full border border-blue-500/20">
+                        Score: {rec.score}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 font-medium">Driver: {rec.driver_name}</p>
+                    <p className="text-[10px] text-slate-500 font-medium leading-relaxed mt-2 italic">
+                      {rec.reason}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Fallback Selector Dropdowns */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Select Vehicle</label>
+              <select
+                value={vehicleId}
+                onChange={(e) => setVehicleId(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors text-sm font-sans"
+              >
+                <option value="">-- No vehicle assigned (Draft mode) --</option>
+                {vehicles.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.make} {v.model} ({v.license_plate}) - Cap: {v.max_cargo_weight} kg - Status: {v.status}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Select Driver</label>
+              <select
+                value={driverId}
+                onChange={(e) => setDriverId(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors text-sm font-sans"
+              >
+                <option value="">-- No driver assigned (Draft mode) --</option>
+                {drivers.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name} - Safety: {d.safety_score} - Status: {d.status}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="flex gap-3 justify-end pt-4">
+            <button
+              type="button"
+              onClick={resetForm}
+              className="bg-slate-950 border border-slate-800 hover:bg-slate-850 text-slate-300 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={(e) => handleCreateTrip(e, false)}
+              className="bg-slate-800 hover:bg-slate-750 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors border border-slate-700"
+            >
+              Save as Draft
+            </button>
+            <button
+              type="button"
+              onClick={(e) => handleCreateTrip(e, true)}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+            >
+              Dispatch Trip
+            </button>
+          </div>
+        </div>
+      )}
+
+
     </div>
   );
 };
