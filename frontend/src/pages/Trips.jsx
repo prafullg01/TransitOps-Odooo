@@ -399,7 +399,163 @@ const Trips = () => {
         </div>
       )}
 
+      {/* Completion Modal */}
+      {completeTripId !== null && (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <form onSubmit={handleCompleteSubmit} className="bg-slate-900 border border-slate-800 rounded-xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+            <h3 className="text-lg font-bold text-white">Complete Dispatched Trip</h3>
+            <p className="text-xs text-slate-400 font-medium">Record final trip metrics and update resources back to Available.</p>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Current Odometer Reading (km)</label>
+                <input
+                  type="number"
+                  value={odoReading}
+                  onChange={(e) => setOdoReading(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors text-sm font-sans"
+                  placeholder="e.g. 86200"
+                  required
+                />
+              </div>
 
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Fuel Added (Liters)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={fuelAmt}
+                    onChange={(e) => setFuelAmt(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors text-sm font-sans"
+                    placeholder="Optional"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Fuel Cost ($)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={fuelCost}
+                    onChange={(e) => setFuelCost(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors text-sm font-sans"
+                    placeholder="Optional"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-3 justify-end pt-4">
+              <button
+                type="button"
+                onClick={() => setCompleteTripId(null)}
+                className="bg-slate-950 border border-slate-800 hover:bg-slate-850 text-slate-300 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors"
+              >
+                Close
+              </button>
+              <button
+                type="submit"
+                className="bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+              >
+                Complete Trip
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="p-8 text-center text-slate-400">Loading trips board...</div>
+      ) : (
+        <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-800 bg-slate-850/50">
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">ID</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Route</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Cargo Weight</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Billed Revenue</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Assigned Vehicle</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Assigned Driver</th>
+                <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Status</th>
+                {isDriverOrManager && <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400 text-right">Actions</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {trips.map((trip) => (
+                <tr key={trip.id} className="border-b border-slate-800 hover:bg-slate-850/30 transition-colors">
+                  <td className="p-4 text-slate-400 font-semibold text-sm">#{trip.id}</td>
+                  <td className="p-4">
+                    <span className="font-bold text-white text-sm block">{trip.source} ➔ {trip.destination}</span>
+                    <span className="text-[10px] text-slate-500 font-medium">Created: {new Date(trip.created_at).toLocaleDateString()}</span>
+                  </td>
+                  <td className="p-4 text-slate-300 text-sm">{parseFloat(trip.cargo_weight).toLocaleString()} kg</td>
+                  <td className="p-4 text-slate-300 text-sm font-semibold">₹{parseFloat(trip.revenue).toFixed(2)}</td>
+                  <td className="p-4 text-slate-300 text-sm">
+                    {trip.vehicle_plate ? (
+                      <div>
+                        <span className="block font-bold text-white">{trip.vehicle_make} {trip.vehicle_model}</span>
+                        <span className="text-[10px] text-slate-500">Plate: {trip.vehicle_plate}</span>
+                      </div>
+                    ) : (
+                      <span className="text-slate-500 italic">Unassigned</span>
+                    )}
+                  </td>
+                  <td className="p-4 text-slate-300 text-sm font-medium">
+                    {trip.driver_name || <span className="text-slate-500 italic">Unassigned</span>}
+                  </td>
+                  <td className="p-4">
+                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
+                      trip.status === 'Draft' ? 'bg-slate-500/10 text-slate-400 border-slate-500/20' :
+                      trip.status === 'Dispatched' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
+                      trip.status === 'Completed' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
+                      'bg-red-500/10 text-red-400 border-red-500/20'
+                    }`}>
+                      {trip.status}
+                    </span>
+                  </td>
+                  {isDriverOrManager && (
+                    <td className="p-4 text-right">
+                      <div className="flex gap-2 justify-end">
+                        {trip.status === 'Draft' && (
+                          <button
+                            onClick={() => handleDispatch(trip.id)}
+                            className="flex items-center gap-1 p-1.5 bg-slate-800 hover:bg-slate-700 text-blue-400 hover:text-white rounded-lg transition-colors border border-slate-700 text-xs font-medium cursor-pointer"
+                            title="Dispatch"
+                          >
+                            <Play size={12} className="fill-current" />
+                            <span>Dispatch</span>
+                          </button>
+                        )}
+                        {trip.status === 'Dispatched' && (
+                          <button
+                            onClick={() => setCompleteTripId(trip.id)}
+                            className="flex items-center gap-1 p-1.5 bg-slate-800 hover:bg-slate-700 text-green-400 hover:text-white rounded-lg transition-colors border border-slate-700 text-xs font-medium cursor-pointer"
+                            title="Complete"
+                          >
+                            <Check size={12} />
+                            <span>Complete</span>
+                          </button>
+                        )}
+                        {(trip.status === 'Draft' || trip.status === 'Dispatched') && (
+                          <button
+                            onClick={() => handleCancel(trip.id)}
+                            className="flex items-center gap-1 p-1.5 bg-slate-800 hover:bg-slate-750 text-red-400 hover:text-white rounded-lg transition-colors border border-slate-700 text-xs font-medium cursor-pointer"
+                            title="Cancel"
+                          >
+                            <X size={12} />
+                            <span>Cancel</span>
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 };
