@@ -564,6 +564,41 @@ const MaintenanceFuel = () => {
             </div>
           )}
 
+          {/* 3. Other Expenses Tab */}
+          {activeTab === 'expenses' && (
+            <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-800 bg-slate-850/50">
+                    <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Expense ID</th>
+                    <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Route</th>
+                    <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Vehicle</th>
+                    <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Expense Type</th>
+                    <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Cost</th>
+                    <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-400">Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {expenses.map((exp) => (
+                    <tr key={exp.id} className="border-b border-slate-800 hover:bg-slate-850/30 transition-colors">
+                      <td className="p-4 text-slate-400 font-bold text-sm">#{exp.id}</td>
+                      <td className="p-4 text-slate-300 font-medium text-sm">{exp.source} ➔ {exp.destination}</td>
+                      <td className="p-4 text-slate-300 text-sm">{exp.license_plate || 'N/A'}</td>
+                      <td className="p-4">
+                        <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
+                          exp.type === 'Toll' ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' : 'bg-purple-500/10 text-purple-400 border-purple-500/20'
+                        }`}>
+                          {exp.type}
+                        </span>
+                      </td>
+                      <td className="p-4 text-slate-300 text-sm font-bold">₹{parseFloat(exp.amount).toFixed(2)}</td>
+                      <td className="p-4 text-slate-400 text-xs font-medium">{exp.description}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
         </div>
       )}
