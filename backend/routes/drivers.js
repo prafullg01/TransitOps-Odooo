@@ -59,5 +59,52 @@ router.post('/', authenticateToken, requireRole(['Fleet Manager', 'Safety Office
   }
 });
 
+// PUT update driver
+router.put('/:id', authenticateToken, requireRole(['Fleet Manager', 'Safety Officer']), async (req, res) => {
+  const { id } = req.params;
+  const { user_id, name, license_number, license_expiry, safety_score, status } = req.body;
+
+  // Drivers themselves shouldn't update their safety_score or status, but Fleet Manager and Safety Officer can.
+  try {
+    const checkDriver = await db.query('SELECT * FROM drivers WHERE id = $1', [id]);
+    if (checkDriver.rows.length === 0) {
+      return res.status(404).json({ error: 'Driver not found' });
+    }
+
+    const result = await db.query(
+      `UPDATE drivers
+       SET user_id = COALESCE($1, user_id),
+           name = COALESCE($2, name),
+           license_number = COALESCE($3, license_number),
+           license_expiry = COALESCE($4, license_expiry),
+           safety_score = COALESCE($5, safety_score),
+           status = COALESCE($6, status)
+       WHERE id = $7 RETURNING *`,
+      [user_id, name, license_number, license_expiry, safety_score, status, id]
+    );
+
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error('Error updating driver:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// DELETE driver
+router.delete('/:id', authenticateToken, requireRole(['Fleet Manager']), async (req, res) => {
+  const { id } = req.params;
+  try {
+    const checkDriver = await db.query('SELECT * FROM drivers WHERE id = $1', [id]);
+    if (checkDriver.rows.length === 0) {
+      return res.status(404).json({ error: 'Driver not found' });
+    }
+
+    await db.query('DELETE FROM drivers WHERE id = $1', [id]);
+    res.json({ message: 'Driver deleted successfully' });
+  } catch (err) {
+    console.error('Error deleting driver:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
 
 module.exports = router;
